@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insumos &amp; Procedimentos — Estética</title>
+<meta name="description" content="Cadastre insumos e valores, vincule a procedimentos e veja o custo de cada procedimento.">
+<style>
+:root{
+  --bg:#101014; --panel:#17171d; --panel2:#1d1d25; --line:#2b2b36;
+  --text:#f2efe9; --muted:#a7a29a; --gold:#c8a96a; --gold2:#e3c98f;
+  --danger:#e07a6a; --ok:#8fc7a3; --radius:6px;
+}
+*{box-sizing:border-box}
+html{scrollbar-gutter:stable}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;font-weight:300;line-height:1.5}
+h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:.02em}
+a{color:var(--gold2)}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 64px}
+header{border-bottom:1px solid var(--line);margin-bottom:28px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0 18px;flex-wrap:wrap}
+.brand small{display:block;letter-spacing:.34em;text-transform:uppercase;font-size:11px;color:var(--gold)}
+.brand h1{margin:2px 0 0;font-size:30px}
+.brand h1 em{color:var(--gold2);font-style:italic}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:transparent;border:1px solid var(--line);border-radius:var(--radius);padding:9px 16px;cursor:pointer;font-size:14px;transition:border-color .2s,color .2s,background .2s}
+.btn:hover{border-color:var(--gold);color:var(--gold2)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#17130a;font-weight:600}
+.btn.primary:hover{background:var(--gold2);color:#17130a}
+.btn.small{padding:5px 11px;font-size:13px}
+.btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:30px}
+.stat{background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:var(--radius);padding:16px 18px}
+.stat span{display:block;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.stat strong{font-family:Georgia,serif;font-weight:400;font-size:28px;color:var(--gold2)}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:22px;flex-wrap:wrap}
+nav.tabs button{background:none;border:none;border-bottom:2px solid transparent;padding:10px 18px;cursor:pointer;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+nav.tabs button.active{color:var(--gold2);border-bottom-color:var(--gold)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.toolbar .grow{flex:1;min-width:200px}
+input[type=search],input[type=text],input[type=number],select,textarea{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
+label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font-size:20px}
+.card .meta{color:var(--muted);font-size:13px}
+.card .price{font-family:Georgia,serif;font-size:24px;color:var(--gold2)}
+.card .price small{font-size:13px;color:var(--muted);font-family:inherit}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;color:var(--muted)}
+.tag b{color:var(--gold2);font-weight:500}
+.card .actions{display:flex;gap:8px;margin-top:auto;padding-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid #22222c;vertical-align:top}
+tr.total td{border-top:1px solid var(--gold);border-bottom:none;font-weight:600;color:var(--gold2)}
+.empty{border:1px dashed var(--line);border-radius:var(--radius);padding:44px 20px;text-align:center;color:var(--muted)}
+.empty .serif{font-size:22px;color:var(--text);display:block;margin-bottom:6px}
+dialog{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:0;width:min(620px,94vw);max-height:92vh}
+dialog::backdrop{background:rgba(5,5,8,.72)}
+.dlg-body{padding:24px;overflow:auto;max-height:92vh}
+.dlg-body h2{margin:0 0 4px;font-size:24px}
+.dlg-body p.sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid .full{grid-column:1/-1}
+.link-list{border:1px solid var(--line);border-radius:var(--radius);max-height:260px;overflow:auto}
+.link-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #22222c}
+.link-row:last-child{border-bottom:none}
+.link-row .name{flex:1}
+.link-row .name small{display:block;color:var(--muted)}
+.link-row input[type=number]{width:96px;padding:6px 8px}
+.link-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--gold)}
+.dlg-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;flex-wrap:wrap}
+.cost-preview{background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--gold);border-radius:var(--radius);padding:12px 14px;margin-top:14px;font-size:14px}
+.cost-preview strong{color:var(--gold2);font-family:Georgia,serif;font-size:20px}
+.margin-pos{color:var(--ok)} .margin-neg{color:var(--danger)}
+footer{margin-top:48px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--panel2);border:1px solid var(--gold);color:var(--text);border-radius:var(--radius);padding:11px 18px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media (max-width:640px){
+  .brand h1{font-size:24px}
+  .form-grid{grid-template-columns:1fr}
+  .grid{grid-template-columns:1fr}
+  nav.tabs button{padding:10px 12px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="head">
+      <div class="brand">
+        <small>Estética · Gestão</small>
+        <h1>Insumos <em>&amp;</em> Procedimentos</h1>
+      </div>
+      <div class="head-actions">
+        <button class="btn" id="btn-export" type="button">Exportar</button>
+        <button class="btn" id="btn-import" type="button">Importar</button>
+        <input type="file" id="file-import" accept="application/json,.json" hidden>
+      </div>
+    </div>
+  </header>
+
+  <section class="stats" id="stats" aria-label="Resumo"></section>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="procedimentos" class="active" type="button">Procedimentos</button>
+    <button role="tab" data-tab="insumos" type="button">Insumos</button>
+    <button role="tab" data-tab="custos" type="button">Custos</button>
+  </nav>
+
+  <main id="view"></main>
+
+  <footer>
+    <span>Os dados ficam salvos neste navegador. Use Exportar para fazer backup.</span>
+    <span id="foot-count"></span>
+  </footer>
+</div>
+
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const KEY = "insumos-procedimentos-estetica-v1";
+const BRL = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+const fmt = v => BRL.format(Number(v)||0);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+
+let db = load();
+let tab = "procedimentos";
+let query = "";
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){ const d = JSON.parse(raw); if(d && Array.isArray(d.insumos) && Array.isArray(d.procedimentos)) return d; }
+  }catch(e){}
+  return { insumos:[], procedimentos:[] };
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 3200);
+}
+
+/* Custo por unidade do insumo: valor da embalagem / quantidade da embalagem */
+function custoUnitario(ins){
+  const q = Number(ins.quantidade) || 0;
+  return q > 0 ? (Number(ins.valor)||0) / q : (Number(ins.valor)||0);
+}
+function custoVinculo(v){
+  const ins = db.insumos.find(i => i.id === v.insumoId);
+  if(!ins) return 0;
+  return custoUnitario(ins) * (Number(v.quantidadeUsada)||0);
+}
+function custoProcedimento(p){
+  return (p.vinculos||[]).reduce((s,v)=>s+custoVinculo(v),0);
+}
+function procedimentosDoInsumo(id){
+  return db.procedimentos.filter(p => (p.vinculos||[]).some(v=>v.insumoId===id));
+}
+
+function renderStats(){
+  const totalInsumos = db.insumos.reduce((s,i)=>s+(Number(i.valor)||0),0);
+  const custos = db.procedimentos.map(custoProcedimento);
+  const custoMedio = custos.length ? custos.reduce((a,b)=>a+b,0)/custos.length : 0;
+  document.getElementById("stats").innerHTML = `
+    <div class="stat"><span>Insumos cadastrados</span><strong>${db.insumos.length}</strong></div>
+    <div class="stat"><span>Procedimentos</span><strong>${db.procedimentos.length}</strong></div>
+    <div class="stat"><span>Valor em insumos</span><strong>${fmt(totalInsumos)}</strong></div>
+    <div class="stat"><span>Custo médio / procedimento</span><strong>${fmt(custoMedio)}</strong></div>`;
+  document.getElementById("foot-count").textContent =
+    `${db.insumos.length} insumo(s) · ${db.procedimentos.length} procedimento(s)`;
+}
+
+function toolbarHTML(placeholder, addLabel, addFn){
+  return `<div class="toolbar">
+    <div class="grow"><input type="search" id="search" placeholder="${placeholder}" value="${esc(query)}" aria-label="Buscar"></div>
+    <button class="btn primary" type="button" onclick="${addFn}">${addLabel}</button>
+  </div>`;
+}
+function bindSearch(){
+  const el = document.getElementById("search");
+  if(!el) return;
+  el.addEventListener("input", ()=>{ query = el.value; render(false); const n=document.getElementById("search"); n.focus(); n.setSelectionRange(n.value.length,n.value.length); });
+}
+
+function viewProcedimentos(){
+  const list = db.procedimentos.filter(p => norm(p.nome).includes(norm(query)));
+  let h = toolbarHTML("Buscar procedimento…", "+ Novo procedimento", "openProcedimento()");
+  if(!db.procedimentos.length){
+    h += `<div class="empty"><span class="serif">Nenhum procedimento ainda</span>
+      Cadastre um procedimento e vincule os insumos que ele consome.<br><br>
+      <button class="btn" type="button" onclick="loadExamples()">Carregar exemplos</button></div>`;
+    return h;
+  }
+  if(!list.length) return h + `<div class="empty">Nenhum procedimento encontrado para “${esc(query)}”.</div>`;
+  h += `<div class="grid">` + list.map(p=>{
+    const custo = custoProcedimento(p);
+    const preco = Number(p.preco)||0;
+    const margem = preco > 0 ? preco - custo : null;
+    const tags = (p.vinculos||[]).map(v=>{
+      const ins = db.insumos.find(i=>i.id===v.insumoId);
+      if(!ins) return "";
+      return `<span class="tag">${esc(ins.nome)} · <b>${esc(v.quantidadeUsada)} ${esc(ins.unidade||"un")}</b> · ${fmt(custoVinculo(v))}</span>`;
+    }).join("");
+    return `<article class="card">
+      <h3>${esc(p.nome)}</h3>
+      ${p.descricao ? `<div class="meta">${esc(p.descricao)}</div>` : ""}
+      <div class="price">${fmt(custo)} <small>de insumos por sessão</small></div>
+      ${preco>0 ? `<div class="meta">Preço cobrado: <b>${fmt(preco)}</b> · Margem sobre insumos:
+        <span class="${margem>=0?"margin-pos":"margin-neg"}"><b>${fmt(margem)}</b> (${(margem/preco*100).toFixed(0)}%)</span></div>` : ""}
+      <div class="tags">${tags || `<span class="tag">Sem insumos vinculados</span>`}</div>
+      <div class="actions">
+        <button class="btn small" type="button" onclick="openProcedimento('${p.id}')">Editar e vincular</button>
+        <button class="btn small danger" type="button" onclick="deleteProcedimento('${p.id}')">Excluir</button>
+      </div>
+    </article>`;
+  }).join("") + `</div>`;
+  return h;
+}
+
+function viewInsumos(){
+  const list = db.insumos.filter(i => norm(i.nome).includes(norm(query)));
+  let h = toolbarHTML("Buscar insumo…", "+ Novo insumo", "openInsumo()");
+  if(!db.insumos.length){
+    h += `<div class="empty"><span class="serif">Nenhum insumo ainda</span>
+      Cadastre o insumo com o valor da embalagem e a quantidade dela.<br><br>
+      <button class="btn" type="button" onclick="loadExamples()">Carregar exemplos</button></div>`;
+    return h;
+  }
+  if(!list.length) return h + `<div class="empty">Nenhum insumo encontrado para “${esc(query)}”.</div>`;
+  h += `<div class="grid">` + list.map(ins=>{
+    const procs = procedimentosDoInsumo(ins.id);
+    return `<article class="card">
+      <h3>${esc(ins.nome)}</h3>
+      ${ins.categoria ? `<div class="meta">${esc(ins.categoria)}</div>` : ""}
+      <div class="price">${fmt(ins.valor)} <small>/ ${esc(ins.quantidade)} ${esc(ins.unidade||"un")}</small></div>
+      <div class="meta">Custo por ${esc(ins.unidade||"un")}: <b>${fmt(custoUnitario(ins))}</b></div>
+      <div class="tags">${procs.length
+        ? procs.map(p=>`<span class="tag">Usado em <b>${esc(p.nome)}</b></span>`).join("")
+        : `<span class="tag">Não vinculado a procedimento</span>`}</div>
+      <div class="actions">
+        <button class="btn small" type="button" onclick="openInsumo('${ins.id}')">Editar</button>
+        <button class="btn small danger" type="button" onclick="deleteInsumo('${ins.id}')">Excluir</button>
+      </div>
+    </article>`;
+  }).join("") + `</div>`;
+  return h;
+}
+
+function viewCustos(){
+  if(!db.procedimentos.length)
+    return `<div class="empty"><span class="serif">Sem procedimentos</span>Cadastre procedimentos e vincule insumos para ver os custos aqui.</div>`;
+  const rows = [...db.procedimentos]
+    .sort((a,b)=>custoProcedimento(b)-custoProcedimento(a))
+    .map(p=>{
+      const custo = custoProcedimento(p), preco = Number(p.preco)||0;
+      const margem = preco>0 ? preco-custo : null;
+      return `<tr><td><b>${esc(p.nome)}</b><br><small style="color:var(--muted)">${(p.vinculos||[]).length} insumo(s)</small></td>
+        <td>${fmt(custo)}</td><td>${preco>0?fmt(preco):"—"}</td>
+        <td>${margem===null?"—":`<span class="${margem>=0?"margin-pos":"margin-neg"}">${fmt(margem)} (${(margem/preco*100).toFixed(0)}%)</span>`}</td></tr>`;
+    }).join("");
+  const total = db.procedimentos.reduce((s,p)=>s+custoProcedimento(p),0);
+  return `<div class="card" style="padding:6px 8px;overflow-x:auto">
+    <table><thead><tr><th>Procedimento</th><th>Custo de insumos</th><th>Preço cobrado</th><th>Margem</th></tr></thead>
+    <tbody>${rows}<tr class="total"><td>Total (1 sessão de cada)</td><td>${fmt(total)}</td><td></td><td></td></tr></tbody></table></div>
+    <p style="color:var(--muted);font-size:13px">Custo calculado pela quantidade usada de cada insumo no procedimento. Margem considera só insumos, sem mão de obra e custos fixos.</p>`;
+}
+
+function render(resetQuery = true){
+  if(resetQuery) query = "";
+  renderStats();
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
+  const view = document.getElementById("view");
+  view.innerHTML = tab==="insumos" ? viewInsumos() : tab==="custos" ? viewCustos() : viewProcedimentos();
+  bindSearch();
+}
+document.querySelectorAll("nav.tabs button").forEach(b=>{
+  b.addEventListener("click", ()=>{ tab = b.dataset.tab; render(); });
+});
+
+/* ---------- Diálogos ---------- */
+const dlg = document.getElementById("dlg");
+function openDlg(html){ dlg.innerHTML = `<div class="dlg-body">${html}</div>`; dlg.showModal(); }
+function closeDlg(){ dlg.close(); }
+dlg.addEventListener("click", e=>{ if(e.target===dlg) closeDlg(); });
+
+function openInsumo(id){
+  const ins = db.insumos.find(i=>i.id===id) || {nome:"",categoria:"",valor:"",quantidade:"",unidade:"ml"};
+  const unidades = ["ml","g","un","dose","ampola","par","folha","sessão"];
+  openDlg(`
+    <h2>${id?"Editar insumo":"Novo insumo"}</h2>
+    <p class="sub">Valor e quantidade da embalagem comprada. O custo por unidade é calculado sozinho.</p>
+    <form id="form-insumo">
+      <div class="form-grid">
+        <div class="full"><label for="i-nome">Nome do insumo *</label>
+          <input id="i-nome" type="text" required value="${esc(ins.nome)}" placeholder="Ex.: Ácido hialurônico 1ml"></div>
+        <div><label for="i-cat">Categoria</label>
+          <input id="i-cat" type="text" value="${esc(ins.categoria||"")}" placeholder="Ex.: Injetável"></div>
+        <div><label for="i-valor">Valor da embalagem (R$) *</label>
+          <input id="i-valor" type="number" min="0" step="0.01" required value="${esc(ins.valor)}" placeholder="0,00"></div>
+        <div><label for="i-qtd">Quantidade na embalagem *</label>
+          <input id="i-qtd" type="number" min="0.001" step="any" required value="${esc(ins.quantidade)}" placeholder="Ex.: 500"></div>
+        <div><label for="i-un">Unidade</label>
+          <select id="i-un">${unidades.map(u=>`<option ${u===ins.unidade?"selected":""}>${u}</option>`).join("")}</select></div>
+      </div>
+      <div class="cost-preview" id="i-preview"></div>
+      <div class="dlg-actions">
+        <button class="btn" type="button" onclick="closeDlg()">Cancelar</button>
+        <button class="btn primary" type="submit">Salvar insumo</button>
+      </div>
+    </form>`);
+  const preview = ()=>{
+    const v = parseFloat(document.getElementById("i-valor").value)||0;
+    const q = parseFloat(document.getElementById("i-qtd").value)||0;
+    const un = document.getElementById("i-un").value;
+    document.getElementById("i-preview").innerHTML = q>0
+      ? `Custo por ${esc(un)}: <strong>${fmt(v/q)}</strong>`
+      : `Informe valor e quantidade para ver o custo por unidade.`;
+  };
+  ["i-valor","i-qtd","i-un"].forEach(x=>document.getElementById(x).addEventListener("input",preview));
+  preview();
+  document.getElementById("form-insumo").addEventListener("submit", e=>{
+    e.preventDefault();
+    const data = {
+      nome: document.getElementById("i-nome").value.trim(),
+      categoria: document.getElementById("i-cat").value.trim(),
+      valor: parseFloat(document.getElementById("i-valor").value)||0,
+      quantidade: parseFloat(document.getElementById("i-qtd").value)||0,
+      unidade: document.getElementById("i-un").value
+    };
+    if(id) Object.assign(db.insumos.find(i=>i.id===id), data);
+    else db.insumos.push({id:uid(), ...data});
+    save(); closeDlg(); render(false);
+    toast(id ? "Insumo atualizado." : "Insumo cadastrado.");
+  });
+}
+
+function openProcedimento(id){
+  const p = db.procedimentos.find(x=>x.id===id) || {nome:"",descricao:"",preco:"",vinculos:[]};
+  const vinc = new Map((p.vinculos||[]).map(v=>[v.insumoId, v.quantidadeUsada]));
+  const linkRows = db.insumos.length ? db.insumos.map(ins=>`
+    <div class="link-row">
+      <input type="checkbox" class="v-check" data-id="${ins.id}" ${vinc.has(ins.id)?"checked":""} aria-label="Vincular ${esc(ins.nome)}">
+      <div class="name">${esc(ins.nome)}<small>${fmt(custoUnitario(ins))} por ${esc(ins.unidade||"un")}</small></div>
+      <input type="number" class="v-qtd" data-id="${ins.id}" min="0" step="any"
+        value="${vinc.has(ins.id)?esc(vinc.get(ins.id)):""}" placeholder="Qtd. usada" aria-label="Quantidade usada de ${esc(ins.nome)}">
+      <span style="color:var(--muted);font-size:13px">${esc(ins.unidade||"un")}</span>
+    </div>`).join("")
+    : `<div class="link-row"><div class="name">Nenhum insumo cadastrado ainda.<small>Cadastre insumos na aba Insumos para vincular aqui.</small></div></div>`;
+  openDlg(`
+    <h2>${id?"Editar procedimento":"Novo procedimento"}</h2>
+    <p class="sub">Marque os insumos usados e a quantidade de cada um por sessão. Um insumo pode estar em vários procedimentos.</p>
+    <form id="form-proc">
+      <div class="form-grid">
+        <div class="full"><label for="p-nome">Nome do procedimento *</label>
+          <input id="p-nome" type="text" required value="${esc(p.nome)}" placeholder="Ex.: Limpeza de pele profunda"></div>
+        <div><label for="p-preco">Preço cobrado (R$)</label>
+          <input id="p-preco" type="number" min="0" step="0.01" value="${esc(p.preco)}" placeholder="Opcional"></div>
+        <div><label for="p-desc">Descrição</label>
+          <input id="p-desc" type="text" value="${esc(p.descricao||"")}" placeholder="Opcional"></div>
+        <div class="full"><label>Insumos vinculados</label>
+          <div class="link-list">${linkRows}</div></div>
+      </div>
+      <div class="cost-preview" id="p-preview"></div>
+      <div class="dlg-actions">
+        <button class="btn" type="button" onclick="closeDlg()">Cancelar</button>
+        <button class="btn primary" type="submit">Salvar procedimento</button>
+      </div>
+    </form>`);
+  const collect = ()=>{
+    const out = [];
+    dlg.querySelectorAll(".v-check:checked").forEach(c=>{
+      const q = dlg.querySelector(`.v-qtd[data-id="${c.dataset.id}"]`);
+      out.push({insumoId:c.dataset.id, quantidadeUsada:parseFloat(q.value)||0});
+    });
+    return out;
+  };
+  const preview = ()=>{
+    const custo = collect().reduce((s,v)=>s+custoVinculo(v),0);
+    const preco = parseFloat(document.getElementById("p-preco").value)||0;
+    document.getElementById("p-preview").innerHTML =
+      `Custo de insumos por sessão: <strong>${fmt(custo)}</strong>` +
+      (preco>0 ? ` · Margem sobre insumos: <strong>${fmt(preco-custo)}</strong> (${((preco-custo)/preco*100).toFixed(0)}%)` : "");
+  };
+  dlg.querySelectorAll(".v-check,.v-qtd,#p-preco").forEach(el=>el.addEventListener("input",preview));
+  preview();
+  document.getElementById("form-proc").addEventListener("submit", e=>{
+    e.preventDefault();
+    const data = {
+      nome: document.getElementById("p-nome").value.trim(),
+      descricao: document.getElementById("p-desc").value.trim(),
+      preco: parseFloat(document.getElementById("p-preco").value)||0,
+      vinculos: collect()
+    };
+    if(id) Object.assign(db.procedimentos.find(x=>x.id===id), data);
+    else db.procedimentos.push({id:uid(), ...data});
+    save(); closeDlg(); render(false);
+    toast(id ? "Procedimento atualizado." : "Procedimento cadastrado.");
+  });
+}
+
+function deleteInsumo(id){
+  const ins = db.insumos.find(i=>i.id===id);
+  const procs = procedimentosDoInsumo(id);
+  const aviso = procs.length ? `\n\nEle está vinculado a ${procs.length} procedimento(s) e será removido deles.` : "";
+  if(!confirm(`Excluir o insumo “${ins.nome}”?${aviso}`)) return;
+  db.insumos = db.insumos.filter(i=>i.id!==id);
+  db.procedimentos.forEach(p=>{ p.vinculos = (p.vinculos||[]).filter(v=>v.insumoId!==id); });
+  save(); render(false); toast("Insumo excluído.");
+}
+function deleteProcedimento(id){
+  const p = db.procedimentos.find(x=>x.id===id);
+  if(!confirm(`Excluir o procedimento “${p.nome}”? Os insumos continuam cadastrados.`)) return;
+  db.procedimentos = db.procedimentos.filter(x=>x.id!==id);
+  save(); render(false); toast("Procedimento excluído.");
+}
+
+function loadExamples(){
+  if((db.insumos.length || db.procedimentos.length) && !confirm("Adicionar os exemplos aos dados atuais?")) return;
+  const mk = (nome,categoria,valor,quantidade,unidade)=>({id:uid(),nome,categoria,valor,quantidade,unidade});
+  const a = mk("Gel de limpeza facial","Skincare",89.9,500,"ml");
+  const b = mk("Máscara de argila","Skincare",64.5,250,"g");
+  const c = mk("Luvas descartáveis (caixa)","Descartável",32.9,100,"par");
+  const d = mk("Ácido glicólico 10%","Peeling",119.9,100,"ml");
+  db.insumos.push(a,b,c,d);
+  db.procedimentos.push(
+    {id:uid(),nome:"Limpeza de pele profunda",descricao:"Sessão completa",preco:180,
+     vinculos:[{insumoId:a.id,quantidadeUsada:15},{insumoId:b.id,quantidadeUsada:30},{insumoId:c.id,quantidadeUsada:1}]},
+    {id:uid(),nome:"Peeling químico",descricao:"",preco:250,
+     vinculos:[{insumoId:a.id,quantidadeUsada:10},{insumoId:d.id,quantidadeUsada:5},{insumoId:c.id,quantidadeUsada:1}]}
+  );
+  save(); render(false); toast("Exemplos carregados. Edite ou exclua quando quiser.");
+}
+
+/* ---------- Exportar / Importar ---------- */
+document.getElementById("btn-export").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "insumos-procedimentos-backup.json";
+  a.click(); URL.revokeObjectURL(a.href);
+  toast("Backup exportado.");
+});
+const fileInput = document.getElementById("file-import");
+document.getElementById("btn-import").addEventListener("click", ()=>fileInput.click());
+fileInput.addEventListener("change", ()=>{
+  const f = fileInput.files[0]; if(!f) return;
+  f.text().then(txt=>{
+    const d = JSON.parse(txt);
+    if(!d || !Array.isArray(d.insumos) || !Array.isArray(d.procedimentos)) throw new Error("formato");
+    if(!confirm("Importar substitui os dados atuais deste navegador. Continuar?")) return;
+    db = d; save(); render(); toast("Dados importados.");
+  }).catch(()=>toast("Arquivo inválido. Importe um backup exportado por este sistema."));
+  fileInput.value = "";
+});
+
+render();
+</script>
+</body>
+</html>
