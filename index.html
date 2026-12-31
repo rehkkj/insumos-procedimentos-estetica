@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Insumos &amp; Procedimentos — Estética</title>
-<meta name="description" content="Cadastre insumos e valores, vincule a procedimentos e veja o custo de cada procedimento.">
+<title>Gestão Estética — Agenda, Clientes, Insumos e Procedimentos</title>
+<meta name="description" content="Sistema de gestão para clínica de estética: agenda, clientes, procedimentos, insumos vinculados, custos e financeiro.">
 <style>
 :root{
   --bg:#101014; --panel:#17171d; --panel2:#1d1d25; --line:#2b2b36;
@@ -39,7 +39,7 @@ nav.tabs button{background:none;border:none;border-bottom:2px solid transparent;
 nav.tabs button.active{color:var(--gold2);border-bottom-color:var(--gold)}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
 .toolbar .grow{flex:1;min-width:200px}
-input[type=search],input[type=text],input[type=number],select,textarea{
+input[type=search],input[type=text],input[type=number],input[type=date],input[type=time],input[type=tel],input[type=email],select,textarea{
   background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;width:100%}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
 label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:5px}
@@ -80,6 +80,21 @@ dialog::backdrop{background:rgba(5,5,8,.72)}
 footer{margin-top:48px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--panel2);border:1px solid var(--gold);color:var(--text);border-radius:var(--radius);padding:11px 18px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
+
+.badge{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;color:var(--muted)}
+.badge.agendado{color:var(--gold2);border-color:var(--gold)}
+.badge.concluido{color:var(--ok);border-color:var(--ok)}
+.badge.cancelado{color:var(--danger);border-color:var(--danger)}
+.section-title{font-size:22px;margin:26px 0 12px}
+.section-title:first-child{margin-top:0}
+.row-list{display:flex;flex-direction:column;gap:10px}
+.row-item{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.row-item .when{font-family:Georgia,serif;color:var(--gold2);min-width:118px}
+.row-item .when small{display:block;color:var(--muted);font-family:inherit;font-size:12px}
+.row-item .grow{flex:1;min-width:180px}
+.row-item .grow small{display:block;color:var(--muted)}
+.row-item .actions{display:flex;gap:6px;flex-wrap:wrap}
+.quick{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 @media (max-width:640px){
   .brand h1{font-size:24px}
   .form-grid{grid-template-columns:1fr}
@@ -95,7 +110,7 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding-top:16px;color:v
     <div class="head">
       <div class="brand">
         <small>Estética · Gestão</small>
-        <h1>Insumos <em>&amp;</em> Procedimentos</h1>
+        <h1>Gestão <em>Estética</em></h1>
       </div>
       <div class="head-actions">
         <button class="btn" id="btn-export" type="button">Exportar</button>
@@ -108,9 +123,13 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding-top:16px;color:v
   <section class="stats" id="stats" aria-label="Resumo"></section>
 
   <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="procedimentos" class="active" type="button">Procedimentos</button>
+    <button role="tab" data-tab="inicio" class="active" type="button">Início</button>
+    <button role="tab" data-tab="agenda" type="button">Agenda</button>
+    <button role="tab" data-tab="clientes" type="button">Clientes</button>
+    <button role="tab" data-tab="procedimentos" type="button">Procedimentos</button>
     <button role="tab" data-tab="insumos" type="button">Insumos</button>
     <button role="tab" data-tab="custos" type="button">Custos</button>
+    <button role="tab" data-tab="financeiro" type="button">Financeiro</button>
   </nav>
 
   <main id="view"></main>
@@ -134,15 +153,22 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 
 let db = load();
-let tab = "procedimentos";
+let tab = "inicio";
+let finPeriodo = "mes";
+let agendaFiltro = "todos";
 let query = "";
 
 function load(){
   try{
     const raw = localStorage.getItem(KEY);
-    if(raw){ const d = JSON.parse(raw); if(d && Array.isArray(d.insumos) && Array.isArray(d.procedimentos)) return d; }
+    if(raw){ const d = JSON.parse(raw);
+      if(d && Array.isArray(d.insumos) && Array.isArray(d.procedimentos)){
+        if(!Array.isArray(d.clientes)) d.clientes = [];
+        if(!Array.isArray(d.agendamentos)) d.agendamentos = [];
+        return d;
+      } }
   }catch(e){}
-  return { insumos:[], procedimentos:[] };
+  return { insumos:[], procedimentos:[], clientes:[], agendamentos:[] };
 }
 function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
 function toast(msg){
@@ -168,17 +194,40 @@ function procedimentosDoInsumo(id){
   return db.procedimentos.filter(p => (p.vinculos||[]).some(v=>v.insumoId===id));
 }
 
+const hojeISO = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const mesISO = () => hojeISO().slice(0,7);
+function fmtData(iso){
+  if(!iso) return "—";
+  const [a,m,d] = iso.split("-"); return `${d}/${m}/${a}`;
+}
+function clienteNome(a){
+  const c = db.clientes.find(x=>x.id===a.clienteId);
+  return c ? c.nome : (a.clienteNome || "Cliente removida");
+}
+function procNome(a){
+  const p = db.procedimentos.find(x=>x.id===a.procedimentoId);
+  return p ? p.nome : (a.procedimentoNome || "Procedimento removido");
+}
+function custoAgendamento(a){
+  const p = db.procedimentos.find(x=>x.id===a.procedimentoId);
+  return p ? custoProcedimento(p) : (Number(a.custo)||0);
+}
+const concluidos = () => db.agendamentos.filter(a=>a.status==="concluido");
+function financeiro(lista){
+  const entradas = lista.reduce((s,a)=>s+(Number(a.valor)||0),0);
+  const custos = lista.reduce((s,a)=>s+custoAgendamento(a),0);
+  return { entradas, custos, lucro: entradas-custos, atendimentos: lista.length };
+}
 function renderStats(){
-  const totalInsumos = db.insumos.reduce((s,i)=>s+(Number(i.valor)||0),0);
-  const custos = db.procedimentos.map(custoProcedimento);
-  const custoMedio = custos.length ? custos.reduce((a,b)=>a+b,0)/custos.length : 0;
+  const hoje = db.agendamentos.filter(a=>a.data===hojeISO() && a.status==="agendado").length;
+  const fin = financeiro(concluidos().filter(a=>(a.data||"").startsWith(mesISO())));
   document.getElementById("stats").innerHTML = `
-    <div class="stat"><span>Insumos cadastrados</span><strong>${db.insumos.length}</strong></div>
+    <div class="stat"><span>Agendamentos hoje</span><strong>${hoje}</strong></div>
+    <div class="stat"><span>Clientes</span><strong>${db.clientes.length}</strong></div>
     <div class="stat"><span>Procedimentos</span><strong>${db.procedimentos.length}</strong></div>
-    <div class="stat"><span>Valor em insumos</span><strong>${fmt(totalInsumos)}</strong></div>
-    <div class="stat"><span>Custo médio / procedimento</span><strong>${fmt(custoMedio)}</strong></div>`;
+    <div class="stat"><span>Lucro do mês</span><strong>${fmt(fin.lucro)}</strong></div>`;
   document.getElementById("foot-count").textContent =
-    `${db.insumos.length} insumo(s) · ${db.procedimentos.length} procedimento(s)`;
+    `${db.clientes.length} cliente(s) · ${db.insumos.length} insumo(s) · ${db.procedimentos.length} procedimento(s)`;
 }
 
 function toolbarHTML(placeholder, addLabel, addFn){
@@ -276,12 +325,149 @@ function viewCustos(){
     <p style="color:var(--muted);font-size:13px">Custo calculado pela quantidade usada de cada insumo no procedimento. Margem considera só insumos, sem mão de obra e custos fixos.</p>`;
 }
 
+
+/* ---------- Início / Agenda / Clientes / Financeiro ---------- */
+function agendamentoRow(a, comAcoes=true){
+  const custo = custoAgendamento(a);
+  return `<div class="row-item">
+    <div class="when">${esc(a.hora||"—")}<small>${fmtData(a.data)}</small></div>
+    <div class="grow"><b>${esc(clienteNome(a))}</b> · ${esc(procNome(a))}
+      <small>${fmt(a.valor)} · insumos ${fmt(custo)}${a.obs?` · ${esc(a.obs)}`:""}</small></div>
+    <span class="badge ${esc(a.status)}">${a.status==="concluido"?"Concluído":a.status==="cancelado"?"Cancelado":"Agendado"}</span>
+    ${comAcoes?`<div class="actions">
+      ${a.status==="agendado"?`<button class="btn small primary" type="button" onclick="setStatusAgendamento('${a.id}','concluido')">Concluir</button>
+      <button class="btn small" type="button" onclick="setStatusAgendamento('${a.id}','cancelado')">Cancelar</button>`:
+      `<button class="btn small" type="button" onclick="setStatusAgendamento('${a.id}','agendado')">Reabrir</button>`}
+      <button class="btn small" type="button" onclick="openAgendamento('${a.id}')">Editar</button>
+      <button class="btn small danger" type="button" onclick="deleteAgendamento('${a.id}')">Excluir</button>
+    </div>`:""}
+  </div>`;
+}
+const ordenaAgenda = lista => [...lista].sort((a,b)=>((a.data||"")+(a.hora||"")).localeCompare((b.data||"")+(b.hora||"")));
+
+function viewInicio(){
+  const hoje = ordenaAgenda(db.agendamentos.filter(a=>a.data===hojeISO() && a.status!=="cancelado"));
+  const proximos = ordenaAgenda(db.agendamentos.filter(a=>a.status==="agendado" && a.data>hojeISO())).slice(0,5);
+  const fin = financeiro(concluidos().filter(a=>(a.data||"").startsWith(mesISO())));
+  const vazio = !db.clientes.length && !db.procedimentos.length && !db.insumos.length;
+  let h = `<div class="quick">
+      <button class="btn primary" type="button" onclick="openAgendamento()">+ Novo agendamento</button>
+      <button class="btn" type="button" onclick="openCliente()">+ Nova cliente</button>
+      <button class="btn" type="button" onclick="openProcedimento()">+ Novo procedimento</button>
+      <button class="btn" type="button" onclick="openInsumo()">+ Novo insumo</button>
+    </div>`;
+  if(vazio) h += `<div class="empty"><span class="serif">Bem-vinda à sua clínica</span>
+    Comece cadastrando insumos e procedimentos, vincule os insumos e depois agende as clientes.<br><br>
+    <button class="btn" type="button" onclick="loadExamples()">Carregar exemplos</button></div>`;
+  h += `<h2 class="section-title serif">Hoje · ${fmtData(hojeISO())}</h2>`;
+  h += hoje.length ? `<div class="row-list">${hoje.map(a=>agendamentoRow(a)).join("")}</div>`
+    : `<div class="empty">Nenhum agendamento para hoje.</div>`;
+  if(proximos.length) h += `<h2 class="section-title serif">Próximos agendamentos</h2>
+    <div class="row-list">${proximos.map(a=>agendamentoRow(a)).join("")}</div>`;
+  h += `<h2 class="section-title serif">Resumo do mês</h2>
+    <div class="stats" style="margin-bottom:0">
+      <div class="stat"><span>Atendimentos concluídos</span><strong>${fin.atendimentos}</strong></div>
+      <div class="stat"><span>Entradas</span><strong>${fmt(fin.entradas)}</strong></div>
+      <div class="stat"><span>Custo de insumos</span><strong>${fmt(fin.custos)}</strong></div>
+      <div class="stat"><span>Lucro sobre insumos</span><strong>${fmt(fin.lucro)}</strong></div>
+    </div>
+    <p style="color:var(--muted);font-size:13px">Lucro considera o valor cobrado menos o custo dos insumos vinculados ao procedimento.</p>`;
+  return h;
+}
+
+function viewAgenda(){
+  let h = `<div class="toolbar">
+    <div class="grow"><input type="search" id="search" placeholder="Buscar por cliente ou procedimento…" value="${esc(query)}" aria-label="Buscar"></div>
+    <select id="agenda-filtro" style="width:auto" aria-label="Filtrar por situação">
+      ${[["todos","Todos"],["agendado","Agendados"],["concluido","Concluídos"],["cancelado","Cancelados"]]
+        .map(([v,l])=>`<option value="${v}" ${agendaFiltro===v?"selected":""}>${l}</option>`).join("")}
+    </select>
+    <button class="btn primary" type="button" onclick="openAgendamento()">+ Novo agendamento</button>
+  </div>`;
+  const q = norm(query);
+  const lista = db.agendamentos.filter(a =>
+    (agendaFiltro==="todos" || a.status===agendaFiltro) &&
+    (!q || norm(clienteNome(a)).includes(q) || norm(procNome(a)).includes(q)));
+  if(!db.agendamentos.length)
+    return h + `<div class="empty"><span class="serif">Agenda vazia</span>Cadastre uma cliente e um procedimento, depois agende o atendimento.</div>`;
+  if(!lista.length) return h + `<div class="empty">Nenhum agendamento encontrado.</div>`;
+  const futuros = ordenaAgenda(lista.filter(a=>a.status==="agendado"));
+  const passados = ordenaAgenda(lista.filter(a=>a.status!=="agendado")).reverse();
+  if(futuros.length) h += `<h2 class="section-title serif">Agendados</h2><div class="row-list">${futuros.map(a=>agendamentoRow(a)).join("")}</div>`;
+  if(passados.length) h += `<h2 class="section-title serif">Histórico</h2><div class="row-list">${passados.map(a=>agendamentoRow(a)).join("")}</div>`;
+  return h;
+}
+
+function viewClientes(){
+  const list = db.clientes.filter(c => norm(c.nome).includes(norm(query)) || norm(c.telefone).includes(norm(query)));
+  let h = toolbarHTML("Buscar cliente ou telefone…", "+ Nova cliente", "openCliente()");
+  if(!db.clientes.length)
+    return h + `<div class="empty"><span class="serif">Nenhuma cliente ainda</span>Cadastre suas clientes para agendar e acompanhar o histórico.</div>`;
+  if(!list.length) return h + `<div class="empty">Nenhuma cliente encontrada para “${esc(query)}”.</div>`;
+  h += `<div class="grid">` + list.map(c=>{
+    const ags = db.agendamentos.filter(a=>a.clienteId===c.id);
+    const feitos = ags.filter(a=>a.status==="concluido");
+    const total = feitos.reduce((s,a)=>s+(Number(a.valor)||0),0);
+    const prox = ordenaAgenda(ags.filter(a=>a.status==="agendado" && a.data>=hojeISO()))[0];
+    return `<article class="card">
+      <h3>${esc(c.nome)}</h3>
+      <div class="meta">${[c.telefone,c.email].filter(Boolean).map(esc).join(" · ") || "Sem contato cadastrado"}</div>
+      ${c.obs?`<div class="meta">${esc(c.obs)}</div>`:""}
+      <div class="meta">${feitos.length} atendimento(s) concluído(s) · ${fmt(total)} no total</div>
+      ${prox?`<div class="tags"><span class="tag">Próximo: <b>${fmtData(prox.data)} às ${esc(prox.hora)}</b> · ${esc(procNome(prox))}</span></div>`:""}
+      <div class="actions">
+        <button class="btn small primary" type="button" onclick="openAgendamento(null,'${c.id}')">Agendar</button>
+        <button class="btn small" type="button" onclick="openHistorico('${c.id}')">Histórico</button>
+        <button class="btn small" type="button" onclick="openCliente('${c.id}')">Editar</button>
+        <button class="btn small danger" type="button" onclick="deleteCliente('${c.id}')">Excluir</button>
+      </div>
+    </article>`;
+  }).join("") + `</div>`;
+  return h;
+}
+
+function viewFinanceiro(){
+  const base = concluidos();
+  const lista = ordenaAgenda(finPeriodo==="mes" ? base.filter(a=>(a.data||"").startsWith(mesISO())) : base).reverse();
+  const fin = financeiro(lista);
+  let h = `<div class="toolbar">
+    <div class="grow" style="color:var(--muted)">Entradas dos atendimentos concluídos, menos o custo dos insumos.</div>
+    <select id="fin-periodo" style="width:auto" aria-label="Período">
+      <option value="mes" ${finPeriodo==="mes"?"selected":""}>Este mês</option>
+      <option value="todos" ${finPeriodo==="todos"?"selected":""}>Todo o período</option>
+    </select>
+  </div>
+  <div class="stats">
+    <div class="stat"><span>Atendimentos</span><strong>${fin.atendimentos}</strong></div>
+    <div class="stat"><span>Entradas</span><strong>${fmt(fin.entradas)}</strong></div>
+    <div class="stat"><span>Custo de insumos</span><strong>${fmt(fin.custos)}</strong></div>
+    <div class="stat"><span>Lucro sobre insumos</span><strong>${fmt(fin.lucro)}</strong></div>
+  </div>`;
+  if(!lista.length) return h + `<div class="empty"><span class="serif">Sem atendimentos concluídos ${finPeriodo==="mes"?"neste mês":"ainda"}</span>Conclua um agendamento na Agenda para ele entrar aqui.</div>`;
+  h += `<div class="card" style="padding:6px 8px;overflow-x:auto"><table>
+    <thead><tr><th>Data</th><th>Cliente</th><th>Procedimento</th><th>Entrada</th><th>Insumos</th><th>Lucro</th></tr></thead>
+    <tbody>${lista.map(a=>{ const c=custoAgendamento(a); return `<tr>
+      <td>${fmtData(a.data)}<br><small style="color:var(--muted)">${esc(a.hora||"")}</small></td>
+      <td><b>${esc(clienteNome(a))}</b></td><td>${esc(procNome(a))}</td>
+      <td>${fmt(a.valor)}</td><td>${fmt(c)}</td>
+      <td><span class="${(Number(a.valor)||0)-c>=0?"margin-pos":"margin-neg"}">${fmt((Number(a.valor)||0)-c)}</span></td></tr>`;}).join("")}
+    <tr class="total"><td colspan="3">Total</td><td>${fmt(fin.entradas)}</td><td>${fmt(fin.custos)}</td><td>${fmt(fin.lucro)}</td></tr>
+    </tbody></table></div>`;
+  return h;
+}
+
 function render(resetQuery = true){
   if(resetQuery) query = "";
   renderStats();
   document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
   const view = document.getElementById("view");
-  view.innerHTML = tab==="insumos" ? viewInsumos() : tab==="custos" ? viewCustos() : viewProcedimentos();
+  view.innerHTML = tab==="agenda" ? viewAgenda() : tab==="clientes" ? viewClientes()
+    : tab==="insumos" ? viewInsumos() : tab==="custos" ? viewCustos()
+    : tab==="financeiro" ? viewFinanceiro() : tab==="procedimentos" ? viewProcedimentos() : viewInicio();
+  const af = document.getElementById("agenda-filtro");
+  if(af) af.addEventListener("change", ()=>{ agendaFiltro = af.value; render(false); });
+  const fp = document.getElementById("fin-periodo");
+  if(fp) fp.addEventListener("change", ()=>{ finPeriodo = fp.value; render(false); });
   bindSearch();
 }
 document.querySelectorAll("nav.tabs button").forEach(b=>{
@@ -409,6 +595,139 @@ function openProcedimento(id){
   });
 }
 
+
+/* ---------- Clientes e Agendamentos ---------- */
+function openCliente(id){
+  const c = db.clientes.find(x=>x.id===id) || {nome:"",telefone:"",email:"",obs:""};
+  openDlg(`
+    <h2>${id?"Editar cliente":"Nova cliente"}</h2>
+    <p class="sub">Dados de contato para agendar e acompanhar o histórico.</p>
+    <form id="form-cliente"><div class="form-grid">
+      <div class="full"><label for="c-nome">Nome *</label>
+        <input id="c-nome" type="text" required value="${esc(c.nome)}" placeholder="Nome da cliente"></div>
+      <div><label for="c-tel">Telefone / WhatsApp</label>
+        <input id="c-tel" type="tel" value="${esc(c.telefone||"")}" placeholder="(61) 99999-9999"></div>
+      <div><label for="c-email">E-mail</label>
+        <input id="c-email" type="email" value="${esc(c.email||"")}" placeholder="Opcional"></div>
+      <div class="full"><label for="c-obs">Observações</label>
+        <textarea id="c-obs" rows="2" placeholder="Alergias, preferências, anamnese resumida…">${esc(c.obs||"")}</textarea></div>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn" type="button" onclick="closeDlg()">Cancelar</button>
+      <button class="btn primary" type="submit">Salvar cliente</button>
+    </div></form>`);
+  document.getElementById("form-cliente").addEventListener("submit", e=>{
+    e.preventDefault();
+    const data = { nome:document.getElementById("c-nome").value.trim(),
+      telefone:document.getElementById("c-tel").value.trim(),
+      email:document.getElementById("c-email").value.trim(),
+      obs:document.getElementById("c-obs").value.trim() };
+    if(id) Object.assign(db.clientes.find(x=>x.id===id), data);
+    else db.clientes.push({id:uid(), ...data});
+    save(); closeDlg(); render(false);
+    toast(id ? "Cliente atualizada." : "Cliente cadastrada.");
+  });
+}
+function deleteCliente(id){
+  const c = db.clientes.find(x=>x.id===id);
+  const n = db.agendamentos.filter(a=>a.clienteId===id).length;
+  if(!confirm(`Excluir a cliente “${c.nome}”?${n?`\n\nOs ${n} agendamento(s) dela ficam no histórico com o nome registrado.`:""}`)) return;
+  db.agendamentos.forEach(a=>{ if(a.clienteId===id){ a.clienteNome = c.nome; a.clienteId = ""; } });
+  db.clientes = db.clientes.filter(x=>x.id!==id);
+  save(); render(false); toast("Cliente excluída.");
+}
+function openHistorico(id){
+  const c = db.clientes.find(x=>x.id===id);
+  const lista = ordenaAgenda(db.agendamentos.filter(a=>a.clienteId===id)).reverse();
+  openDlg(`
+    <h2>${esc(c.nome)}</h2>
+    <p class="sub">${[c.telefone,c.email].filter(Boolean).map(esc).join(" · ") || "Sem contato cadastrado"}${c.obs?`<br>${esc(c.obs)}`:""}</p>
+    ${lista.length ? `<div class="row-list">${lista.map(a=>agendamentoRow(a,false)).join("")}</div>`
+      : `<div class="empty">Nenhum agendamento ainda.</div>`}
+    <div class="dlg-actions">
+      <button class="btn" type="button" onclick="closeDlg()">Fechar</button>
+      <button class="btn primary" type="button" onclick="openAgendamento(null,'${c.id}')">Agendar atendimento</button>
+    </div>`);
+}
+
+function openAgendamento(id, clienteId){
+  if(!db.clientes.length || !db.procedimentos.length){
+    toast(!db.clientes.length ? "Cadastre uma cliente primeiro." : "Cadastre um procedimento primeiro.");
+    tab = !db.clientes.length ? "clientes" : "procedimentos"; render(); return;
+  }
+  const a = db.agendamentos.find(x=>x.id===id) ||
+    {clienteId:clienteId||db.clientes[0].id, procedimentoId:db.procedimentos[0].id,
+     data:hojeISO(), hora:"09:00", valor:"", obs:"", status:"agendado"};
+  openDlg(`
+    <h2>${id?"Editar agendamento":"Novo agendamento"}</h2>
+    <p class="sub">Cliente, procedimento, data e hora. O valor vem do preço do procedimento e pode ser ajustado.</p>
+    <form id="form-agenda"><div class="form-grid">
+      <div><label for="a-cliente">Cliente *</label>
+        <select id="a-cliente">${db.clientes.map(c=>`<option value="${c.id}" ${c.id===a.clienteId?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></div>
+      <div><label for="a-proc">Procedimento *</label>
+        <select id="a-proc">${db.procedimentos.map(p=>`<option value="${p.id}" ${p.id===a.procedimentoId?"selected":""}>${esc(p.nome)}</option>`).join("")}</select></div>
+      <div><label for="a-data">Data *</label>
+        <input id="a-data" type="date" required value="${esc(a.data)}"></div>
+      <div><label for="a-hora">Hora *</label>
+        <input id="a-hora" type="time" required value="${esc(a.hora)}"></div>
+      <div><label for="a-valor">Valor cobrado (R$)</label>
+        <input id="a-valor" type="number" min="0" step="0.01" value="${esc(a.valor)}" placeholder="Preço do procedimento"></div>
+      <div><label for="a-obs">Observação</label>
+        <input id="a-obs" type="text" value="${esc(a.obs||"")}" placeholder="Opcional"></div>
+    </div>
+    <div class="cost-preview" id="a-preview"></div>
+    <div class="dlg-actions">
+      <button class="btn" type="button" onclick="closeDlg()">Cancelar</button>
+      <button class="btn primary" type="submit">Salvar agendamento</button>
+    </div></form>`);
+  const preview = ()=>{
+    const p = db.procedimentos.find(x=>x.id===document.getElementById("a-proc").value);
+    const custo = p ? custoProcedimento(p) : 0;
+    const valorInput = document.getElementById("a-valor").value;
+    const valor = valorInput==="" ? (Number(p&&p.preco)||0) : (parseFloat(valorInput)||0);
+    document.getElementById("a-preview").innerHTML =
+      `Custo de insumos: <strong>${fmt(custo)}</strong> · Valor: <strong>${fmt(valor)}</strong> · Lucro sobre insumos: <strong>${fmt(valor-custo)}</strong>`;
+  };
+  ["a-proc","a-valor"].forEach(x=>document.getElementById(x).addEventListener("input",preview));
+  preview();
+  document.getElementById("form-agenda").addEventListener("submit", e=>{
+    e.preventDefault();
+    const procId = document.getElementById("a-proc").value;
+    const p = db.procedimentos.find(x=>x.id===procId);
+    const cliId = document.getElementById("a-cliente").value;
+    const c = db.clientes.find(x=>x.id===cliId);
+    const valorInput = document.getElementById("a-valor").value;
+    const data = { clienteId:cliId, clienteNome:c?c.nome:"",
+      procedimentoId:procId, procedimentoNome:p?p.nome:"",
+      data:document.getElementById("a-data").value,
+      hora:document.getElementById("a-hora").value,
+      valor: valorInput==="" ? (Number(p&&p.preco)||0) : (parseFloat(valorInput)||0),
+      custo: p ? custoProcedimento(p) : 0,
+      obs:document.getElementById("a-obs").value.trim() };
+    if(id) Object.assign(db.agendamentos.find(x=>x.id===id), data);
+    else db.agendamentos.push({id:uid(), status:"agendado", ...data});
+    save(); closeDlg();
+    if(tab==="clientes"||tab==="inicio") tab="agenda";
+    render(false);
+    toast(id ? "Agendamento atualizado." : "Agendamento criado.");
+  });
+}
+function setStatusAgendamento(id, status){
+  const a = db.agendamentos.find(x=>x.id===id);
+  if(status==="cancelado" && !confirm(`Cancelar o agendamento de ${clienteNome(a)} (${procNome(a)})?`)) return;
+  a.status = status;
+  if(status==="concluido") a.custo = custoAgendamento(a);
+  save(); render(false);
+  toast(status==="concluido" ? "Atendimento concluído e lançado no financeiro."
+      : status==="cancelado" ? "Agendamento cancelado." : "Agendamento reaberto.");
+}
+function deleteAgendamento(id){
+  const a = db.agendamentos.find(x=>x.id===id);
+  if(!confirm(`Excluir o agendamento de ${clienteNome(a)} em ${fmtData(a.data)} às ${a.hora}?`)) return;
+  db.agendamentos = db.agendamentos.filter(x=>x.id!==id);
+  save(); render(false); toast("Agendamento excluído.");
+}
+
 function deleteInsumo(id){
   const ins = db.insumos.find(i=>i.id===id);
   const procs = procedimentosDoInsumo(id);
@@ -420,13 +739,15 @@ function deleteInsumo(id){
 }
 function deleteProcedimento(id){
   const p = db.procedimentos.find(x=>x.id===id);
-  if(!confirm(`Excluir o procedimento “${p.nome}”? Os insumos continuam cadastrados.`)) return;
+  const nAg = db.agendamentos.filter(a=>a.procedimentoId===id).length;
+  if(!confirm(`Excluir o procedimento “${p.nome}”? Os insumos continuam cadastrados.${nAg?`\n\nOs ${nAg} agendamento(s) dele ficam no histórico com o nome e custo registrados.`:""}`)) return;
+  db.agendamentos.forEach(a=>{ if(a.procedimentoId===id){ a.procedimentoNome=p.nome; a.custo=custoProcedimento(p); a.procedimentoId=""; } });
   db.procedimentos = db.procedimentos.filter(x=>x.id!==id);
   save(); render(false); toast("Procedimento excluído.");
 }
 
 function loadExamples(){
-  if((db.insumos.length || db.procedimentos.length) && !confirm("Adicionar os exemplos aos dados atuais?")) return;
+  if((db.insumos.length || db.procedimentos.length || db.clientes.length) && !confirm("Adicionar os exemplos aos dados atuais?")) return;
   const mk = (nome,categoria,valor,quantidade,unidade)=>({id:uid(),nome,categoria,valor,quantidade,unidade});
   const a = mk("Gel de limpeza facial","Skincare",89.9,500,"ml");
   const b = mk("Máscara de argila","Skincare",64.5,250,"g");
@@ -439,6 +760,12 @@ function loadExamples(){
     {id:uid(),nome:"Peeling químico",descricao:"",preco:250,
      vinculos:[{insumoId:a.id,quantidadeUsada:10},{insumoId:d.id,quantidadeUsada:5},{insumoId:c.id,quantidadeUsada:1}]}
   );
+  const cli = {id:uid(), nome:"Cliente exemplo", telefone:"(61) 99999-0000", email:"", obs:"Apague ou edite quando quiser."};
+  db.clientes.push(cli);
+  db.agendamentos.push({id:uid(), clienteId:cli.id, clienteNome:cli.nome,
+    procedimentoId:db.procedimentos[db.procedimentos.length-2].id,
+    procedimentoNome:"Limpeza de pele profunda", data:hojeISO(), hora:"10:00",
+    valor:180, custo:0, obs:"", status:"agendado"});
   save(); render(false); toast("Exemplos carregados. Edite ou exclua quando quiser.");
 }
 
@@ -458,6 +785,8 @@ fileInput.addEventListener("change", ()=>{
   f.text().then(txt=>{
     const d = JSON.parse(txt);
     if(!d || !Array.isArray(d.insumos) || !Array.isArray(d.procedimentos)) throw new Error("formato");
+    if(!Array.isArray(d.clientes)) d.clientes = [];
+    if(!Array.isArray(d.agendamentos)) d.agendamentos = [];
     if(!confirm("Importar substitui os dados atuais deste navegador. Continuar?")) return;
     db = d; save(); render(); toast("Dados importados.");
   }).catch(()=>toast("Arquivo inválido. Importe um backup exportado por este sistema."));
